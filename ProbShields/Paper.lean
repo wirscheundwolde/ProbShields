@@ -8,8 +8,12 @@ and their Lean counterparts.
 * Lemma 4   — `ProbShields.weakSafe_of_strongSafe`, `ProbShields.weakPermissive_of_strongPermissive`
 * Theorem 6 — `ProbShields.CShield.completeLattice`, `CShield.sup_fix_iff`, `CShield.inf_fix_iff`
 * Lemma 8   — `ProbShields.CShield.top_bot`
+* Theorem 2 — (P+) part REFUTED as stated: `ProbShields.Thm2Counter.safeShield_not_permissive`
+  (a safe policy may act unsafely on paths it never visits; σ_Safe still overrides it there)
 -/
 import ProbShields.Basic
 import ProbShields.Canonical
 import ProbShields.Impossibility
 import ProbShields.Lattice
+import ProbShields.Values
+import ProbShields.Thm2Counter
