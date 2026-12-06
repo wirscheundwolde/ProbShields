@@ -43,7 +43,12 @@ and their Lean counterparts.
 
 ## Broken claims and their fixed versions (all in `ProbShields/Fixes.lean` unless noted)
 
-* Theorem 2 (P+). Broken: `Allow` demands `T(π) = π` on *every* path, including paths `π`
+* Theorem 2, fixed by changing the shield (`ProbShields/SafeAS.lean`): `MDP.safeShieldAS` does
+  not intervene on histories of probability zero (`histPr h = 0`). It satisfies (S+) for all
+  `ν ≥ V_min(s₀)` (`MDP.safeShieldAS_strongSafe`) and (P+) for `ν = 0`
+  (`MDP.safeShieldAS_strongPermissive`). With it, Lemma 2 (`ν = 0`) becomes
+  `Allow(σ_opt) = Allow(σ'_Safe) = Safe` (`MDP.lemma2_fixed_shield`).
+* Theorem 2 (P+), alternative fix keeping σ_Safe. Broken: `Allow` demands `T(π) = π` on *every* path, including paths `π`
   never visits. Fix: for `ν = 0`, σ_Safe leaves every safe policy unchanged on every path the
   policy reaches with positive probability — `ProbShields.MDP.safeShield_permissive_as`.
 * Lemma 2, `ν = 0` part. Broken: the three shields need not be equal (same reason). Fix: the
@@ -87,3 +92,4 @@ import ProbShields.Lemma11
 import ProbShields.Lemma9
 import ProbShields.Conjecture
 import ProbShields.Fixes
+import ProbShields.SafeAS
