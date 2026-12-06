@@ -17,3 +17,4 @@ import ProbShields.Impossibility
 import ProbShields.Lattice
 import ProbShields.Values
 import ProbShields.Thm2Counter
+import ProbShields.Bellman
