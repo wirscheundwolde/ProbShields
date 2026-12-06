@@ -28,7 +28,11 @@ and their Lean counterparts.
 * Theorem 5 — `ProbShields.MDP.exists_saturated` (Zorn over safe canonical shields; assumes some
   safe canonical shield exists, e.g. `exists_saturated_of_Vmin_zero`); chain step
   `MDP.sSup_chain_safe`
-* Lemma 13  — `ProbShields.MDP.irisk_le` (additive form; assumes bad states absorbing)
+* Lemma 13  — `ProbShields.MDP.irisk_le` (additive form; assumes bad states absorbing).
+  Incurred risk `MDP.irisk` and the budget test of `MDP.optShield` are real-valued as in the
+  paper (`irisk ≤ ν - V_min(s₀)` read in the extended reals). The truncated `ℝ≥0∞` forms
+  `MDP.iriskE`/`MDP.optShieldE` agree with them for absorbing bad states and `V_min(s₀) ≤ ν`
+  (`MDP.irisk_eq`, `MDP.optShield_eq`); `MDP.opt_allow_safe_zero` now assumes absorbing bad states.
 * Theorem 4 — optimistic shield (P+): `ProbShields.MDP.optShield_strongPermissive`
 * Theorem 4 — optimistic shield (S−): `ProbShields.MDP.optShield_weakSafe`
 * Lemma 14  — `ProbShields.MDP.isafety_le` (additive form; assumes bad states absorbing)

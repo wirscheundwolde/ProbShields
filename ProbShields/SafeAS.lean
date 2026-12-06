@@ -62,7 +62,7 @@ theorem MDP.lemma2_fixed_shield (habs : M.BadAbsorbing) (h0 : M.Vmin M.s₀ = 0)
   have hS : M.safeShieldAS.Allow ⊆ M.Safe 0 := fun π hπ => by
     have := M.safeShieldAS_strongSafe 0 h0.le π
     rwa [show M.safeShieldAS.T π = π from hπ] at this
-  exact ⟨Set.Subset.antisymm (fun _ hπ => M.opt_allow_safe_zero h0 hπ)
+  exact ⟨Set.Subset.antisymm (fun _ hπ => M.opt_allow_safe_zero habs h0 hπ)
       (M.optShield_strongPermissive habs 0),
     Set.Subset.antisymm hS M.safeShieldAS_strongPermissive⟩
 

@@ -115,23 +115,24 @@ lemma MDP.prob_le_Vmin_of_safe_as {π : Policy S Act}
   simpa [f, MDP.pathPr] using this
 
 /-- For `ν = 0`: every policy allowed by `σ_opt` is `0`-safe. -/
-theorem MDP.opt_allow_safe_zero (h0 : M.Vmin M.s₀ = 0) {π : Policy S Act}
+theorem MDP.opt_allow_safe_zero (habs : M.BadAbsorbing) (h0 : M.Vmin M.s₀ = 0) {π : Policy S Act}
     (hπ : π ∈ (M.optShield 0).Allow) : π ∈ M.Safe 0 := by
+  rw [M.optShield_eq habs h0.le] at hπ
   show M.prob π ≤ 0
   rw [← h0]
   refine M.prob_le_Vmin_of_safe_as fun τ hp hb => ?_
   have e := (Shield.mem_allow_iff _).1 hπ τ
-  unfold MDP.optShield at e
+  unfold MDP.optShieldE at e
   split_ifs at e with hr
   · -- incurred risk zero: `Q_min(π τ) = V_min`
     rw [h0, tsub_zero, nonpos_iff_eq_zero] at hr
     have hq : M.Qmin (M.last τ) (π τ) ≤ M.Vmin (M.last τ) := by
       have hterm : M.histPr (histOf π τ) * (M.Qmin (M.last τ) (π τ) - M.Vmin (M.last τ)) = 0 := by
         cases τ with
-        | nil => simpa [MDP.irisk, histOf, MDP.histPr] using hr
+        | nil => simpa [MDP.iriskE, histOf, MDP.histPr] using hr
         | cons x τ₀ =>
           obtain ⟨a, s⟩ := x
-          have : M.irisk (histOf π τ₀) (π τ₀) + M.histPr (histOf π ((a, s) :: τ₀)) *
+          have : M.iriskE (histOf π τ₀) (π τ₀) + M.histPr (histOf π ((a, s) :: τ₀)) *
               (M.Qmin s (π ((a, s) :: τ₀)) - M.Vmin s) = 0 := hr
           exact (add_eq_zero.1 this).2
       rw [M.histPr_histOf] at hterm
@@ -170,7 +171,7 @@ theorem MDP.lemma2_fixed (habs : M.BadAbsorbing) (h0 : M.Vmin M.s₀ = 0) :
     (M.pessShield 0).Allow ⊆ (M.optShield 0).Allow ∧
     ∀ π ∈ (M.optShield 0).Allow, ∀ τ, M.pathPr π τ ≠ 0 → M.safeShield.T π τ = π τ :=
   ⟨M.allow_safe_subset_pess 0, M.allow_pess_subset_opt habs 0 h0.le,
-    fun _ hπ τ hτ => M.safeShield_permissive_as (M.opt_allow_safe_zero h0 hπ) τ hτ⟩
+    fun _ hπ τ hτ => M.safeShield_permissive_as (M.opt_allow_safe_zero habs h0 hπ) τ hτ⟩
 
 /-! ### Theorem 4, pessimistic (P−), fixed: (P−) at the first intervention -/
 

@@ -33,24 +33,24 @@ lemma MDP.Qmin_sub_Vmin_restrict (s : S) (d : PMF Act) :
   · rw [M.Qmin_of_safe (restrict_support_subset (M.actSafe_nonempty hb)), tsub_self]
 
 /-- Along every history, the optimistic shield keeps the incurred risk within budget. -/
-lemma MDP.irisk_optShield_le (ν : ℝ≥0∞) (π : Policy S Act) :
-    ∀ τ, M.irisk ((M.optShield ν).hist π τ) ((M.optShield ν).T π τ) ≤ ν - M.Vmin M.s₀ := by
+lemma MDP.iriskE_optShieldE_le (ν : ℝ≥0∞) (π : Policy S Act) :
+    ∀ τ, M.iriskE ((M.optShieldE ν).hist π τ) ((M.optShieldE ν).T π τ) ≤ ν - M.Vmin M.s₀ := by
   classical
   -- one step: if the risk before the last choice is within budget, so is the risk after
   have step : ∀ (h : Hist S Act) (d : PMF Act),
-      (match h with | [] => 0 | (d', _, _) :: h' => M.irisk h' d') ≤ ν - M.Vmin M.s₀ →
-      M.irisk h (M.optShield ν h d) ≤ ν - M.Vmin M.s₀ := by
+      (match h with | [] => 0 | (d', _, _) :: h' => M.iriskE h' d') ≤ ν - M.Vmin M.s₀ →
+      M.iriskE h (M.optShieldE ν h d) ≤ ν - M.Vmin M.s₀ := by
     intro h d hstrict
-    unfold MDP.optShield
+    unfold MDP.optShieldE
     split_ifs with hd
     · exact hd
     · cases h with
       | nil =>
-        simp only [MDP.irisk, Hist.path, List.map_nil, MDP.last_nil]
+        simp only [MDP.iriskE, Hist.path, List.map_nil, MDP.last_nil]
         rw [M.Qmin_sub_Vmin_restrict]; exact zero_le
       | cons x h' =>
         obtain ⟨d', a, s⟩ := x
-        simp only [MDP.irisk, Hist.path, List.map_cons, MDP.last_cons]
+        simp only [MDP.iriskE, Hist.path, List.map_cons, MDP.last_cons]
         rw [M.Qmin_sub_Vmin_restrict, mul_zero, add_zero]
         exact hstrict
   intro τ
@@ -58,7 +58,7 @@ lemma MDP.irisk_optShield_le (ν : ℝ≥0∞) (π : Policy S Act) :
   | nil => exact step [] _ zero_le
   | cons x τ ih =>
     obtain ⟨a, s⟩ := x
-    exact step (((M.optShield ν).T π τ, a, s) :: (M.optShield ν).hist π τ) _ ih
+    exact step (((M.optShieldE ν).T π τ, a, s) :: (M.optShieldE ν).hist π τ) _ ih
 
 omit [Fintype S] [Fintype Act] [DecidablePred (· ∈ M.bad)] [Nonempty Act] in
 lemma histOf_congr {π π' : Policy S Act} {τ : FinPath S Act}
@@ -110,11 +110,11 @@ lemma suffix_eq_of_cons {τ τk : FinPath S Act} {x y : Act × S} (hx : x :: τk
   simpa using this
 
 /-- **Theorem 4**, optimistic shield, (S−). -/
-theorem MDP.optShield_weakSafe (habs : M.BadAbsorbing) (ν : ℝ≥0∞) (hν : M.Vmin M.s₀ ≤ ν) :
-    WeakSafe M (M.optShield ν) ν := by
+theorem MDP.optShieldE_weakSafe (habs : M.BadAbsorbing) (ν : ℝ≥0∞) (hν : M.Vmin M.s₀ ≤ ν) :
+    WeakSafe M (M.optShieldE ν) ν := by
   classical
   intro π τ
-  set ρ := (M.optShield ν).T π with hρ
+  set ρ := (M.optShieldE ν).T π with hρ
   let π' : Policy S Act := fun τ' => if τ' <:+ τ then ρ τ' else M.πmin τ'
   have hπ'on : ∀ τ', τ' <:+ τ → π' τ' = ρ τ' := fun τ' h => by simp [π', h]
   refine ⟨π', ?_, fun τ' h => hπ'on τ' h⟩
@@ -147,12 +147,12 @@ theorem MDP.optShield_weakSafe (habs : M.BadAbsorbing) (ν : ℝ≥0∞) (hν : 
   -- (2) telescoping along the path
   let iS : FinPath S Act → ℝ≥0∞ := fun τ => match τ with
     | [] => 0
-    | (_, _) :: τ' => M.irisk (histOf π' τ') (π' τ')
-  have hsplit : ∀ τ, M.irisk (histOf π' τ) (π' τ) = iS τ + M.histPr (histOf π' τ) *
+    | (_, _) :: τ' => M.iriskE (histOf π' τ') (π' τ')
+  have hsplit : ∀ τ, M.iriskE (histOf π' τ) (π' τ) = iS τ + M.histPr (histOf π' τ) *
       (M.Qmin (M.last τ) (π' τ) - M.Vmin (M.last τ)) := by
     intro τ
     cases τ with
-    | nil => simp [iS, histOf, MDP.irisk, MDP.histPr]
+    | nil => simp [iS, histOf, MDP.iriskE, MDP.histPr]
     | cons x τ' => obtain ⟨a, s⟩ := x; rfl
   have hPr : ∀ a s' τ, M.histPr (histOf π' ((a, s') :: τ)) =
       M.histPr (histOf π' τ) * (π' τ a * M.P (M.last τ) a s') := by
@@ -170,7 +170,7 @@ theorem MDP.optShield_weakSafe (habs : M.BadAbsorbing) (ν : ℝ≥0∞) (hν : 
       intro hx
       obtain ⟨a, s'⟩ := x
       refine (ih ((List.suffix_cons _ _).trans hx)).trans ?_
-      show _ ≤ M.Vmin M.s₀ + M.irisk (histOf π' τk) (π' τk) + M.histPr (histOf π' ((a, s') :: τk)) *
+      show _ ≤ M.Vmin M.s₀ + M.iriskE (histOf π' τk) (π' τk) + M.histPr (histOf π' ((a, s') :: τk)) *
         (M.reach π' ((a, s') :: τk) - M.Vmin s')
       rw [hsplit τk, hPr]
       calc _ ≤ M.Vmin M.s₀ + iS τk + M.histPr (histOf π' τk) *
@@ -186,7 +186,7 @@ theorem MDP.optShield_weakSafe (habs : M.BadAbsorbing) (ν : ℝ≥0∞) (hν : 
               gcongr
               exact le_tsub_add
         _ = _ := by ring
-  have hfin : M.prob π' ≤ M.Vmin M.s₀ + M.irisk (histOf π' τ) (π' τ) := by
+  have hfin : M.prob π' ≤ M.Vmin M.s₀ + M.iriskE (histOf π' τ) (π' τ) := by
     refine (G τ (List.suffix_refl _)).trans ?_
     rw [hsplit τ, add_assoc]
     gcongr _ + (_ + _ * ?_)
@@ -195,11 +195,16 @@ theorem MDP.optShield_weakSafe (habs : M.BadAbsorbing) (ν : ℝ≥0∞) (hν : 
       exact zero_le
     refine tsub_le_tsub_right (M.reach_le_Q hb fun b u => ?_) _
     exact hoff _ fun h => by have := h.length_le; simp at this
-  have hhist : histOf π' τ = (M.optShield ν).hist π τ := by
+  have hhist : histOf π' τ = (M.optShieldE ν).hist π τ := by
     rw [Shield.hist_eq_histOf]; exact histOf_congr hπ'on
   rw [hhist, hπ'on τ (List.suffix_refl _)] at hfin
   refine hfin.trans ?_
-  calc _ ≤ M.Vmin M.s₀ + (ν - M.Vmin M.s₀) := by gcongr; exact M.irisk_optShield_le ν π τ
+  calc _ ≤ M.Vmin M.s₀ + (ν - M.Vmin M.s₀) := by gcongr; exact M.iriskE_optShieldE_le ν π τ
     _ = ν := add_tsub_cancel_of_le hν
+
+/-- **Theorem 4**, optimistic shield, (S−). -/
+theorem MDP.optShield_weakSafe (habs : M.BadAbsorbing) (ν : ℝ≥0∞) (hν : M.Vmin M.s₀ ≤ ν) :
+    WeakSafe M (M.optShield ν) ν := by
+  rw [M.optShield_eq habs hν]; exact M.optShieldE_weakSafe habs ν hν
 
 end ProbShields
