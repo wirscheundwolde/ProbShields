@@ -8,6 +8,8 @@ and their Lean counterparts.
 * Lemma 4   — `ProbShields.weakSafe_of_strongSafe`, `ProbShields.weakPermissive_of_strongPermissive`
 * Theorem 6 — `ProbShields.CShield.completeLattice`, `CShield.sup_fix_iff`, `CShield.inf_fix_iff`
 * Lemma 8   — `ProbShields.CShield.top_bot`
+* Lemma 2   — inclusions: `ProbShields.MDP.allow_safe_subset_pess`, `ProbShields.MDP.allow_pess_subset_opt`
+* Lemma 2   — `ν = 0 ⇒ σ_opt = σ_Safe` REFUTED: `ProbShields.Thm2Counter.opt_ne_safe`
 * Lemma 13  — `ProbShields.MDP.irisk_le` (additive form; assumes bad states absorbing)
 * Theorem 4 — optimistic shield (P+): `ProbShields.MDP.optShield_strongPermissive`
 * Theorem 4 — optimistic shield (S−): `ProbShields.MDP.optShield_weakSafe`
@@ -30,3 +32,4 @@ import ProbShields.Thm2
 import ProbShields.Risk
 import ProbShields.Pess
 import ProbShields.OptWeak
+import ProbShields.Lemma2
