@@ -10,6 +10,7 @@ and their Lean counterparts.
 * Lemma 8   — `ProbShields.CShield.top_bot`
 * Lemma 2   — inclusions: `ProbShields.MDP.allow_safe_subset_pess`, `ProbShields.MDP.allow_pess_subset_opt`
 * Lemma 2   — `ν = 0 ⇒ σ_opt = σ_Safe` REFUTED: `ProbShields.Thm2Counter.opt_ne_safe`
+* Lemma 5   — `ProbShields.Lemma5.deltaShield_not_weakPermissive`, `ProbShields.Lemma5.deltaShield_not_weakSafe`
 * Lemma 13  — `ProbShields.MDP.irisk_le` (additive form; assumes bad states absorbing)
 * Theorem 4 — optimistic shield (P+): `ProbShields.MDP.optShield_strongPermissive`
 * Theorem 4 — optimistic shield (S−): `ProbShields.MDP.optShield_weakSafe`
@@ -36,3 +37,4 @@ import ProbShields.Pess
 import ProbShields.OptWeak
 import ProbShields.Lemma2
 import ProbShields.PessCounter
+import ProbShields.Lemma5
