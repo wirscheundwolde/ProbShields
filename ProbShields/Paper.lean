@@ -10,6 +10,7 @@ and their Lean counterparts.
 * Lemma 8   — `ProbShields.CShield.top_bot`
 * Lemma 13  — `ProbShields.MDP.irisk_le` (additive form; assumes bad states absorbing)
 * Theorem 4 — optimistic shield (P+): `ProbShields.MDP.optShield_strongPermissive`
+* Theorem 4 — optimistic shield (S−): `ProbShields.MDP.optShield_weakSafe`
 * Lemma 14  — `ProbShields.MDP.isafety_le` (additive form; assumes bad states absorbing)
 * Theorem 4 — pessimistic shield (S+): `ProbShields.MDP.pessShield_strongSafe`
   (proof differs from the paper: Lemma 14 is applied to T(π), not π)
@@ -28,3 +29,4 @@ import ProbShields.Bellman
 import ProbShields.Thm2
 import ProbShields.Risk
 import ProbShields.Pess
+import ProbShields.OptWeak
