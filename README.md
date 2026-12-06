@@ -107,8 +107,7 @@ To check the axioms used by a result, add a line to a Lean file such as:
 
 The formalization was produced with AI assistance: Claude Code with the
 [lean4-skills](https://github.com/cameronfreer/lean4-skills) plugin, working from the paper PDF.
-It is not an official artifact of the paper and is not endorsed by its authors. Lean's kernel
-checks every proof. The
+Lean's kernel checks every proof. The
 **statements**, however, are human-reviewable translations of the paper. If you rely on a
 result, read its Lean statement against the paper. The index in `Paper.lean` notes every
 known deviation.
