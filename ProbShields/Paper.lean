@@ -10,6 +10,9 @@ and their Lean counterparts.
 * Lemma 8   — `ProbShields.CShield.top_bot`
 * Lemma 13  — `ProbShields.MDP.irisk_le` (additive form; assumes bad states absorbing)
 * Theorem 4 — optimistic shield (P+): `ProbShields.MDP.optShield_strongPermissive`
+* Lemma 14  — `ProbShields.MDP.isafety_le` (additive form; assumes bad states absorbing)
+* Theorem 4 — pessimistic shield (S+): `ProbShields.MDP.pessShield_strongSafe`
+  (proof differs from the paper: Lemma 14 is applied to T(π), not π)
 * Bellman equation for V_min (infrastructure) — `ProbShields.MDP.Vmin_bellman`
 * Theorem 2 — (S+) part: `ProbShields.MDP.safeShield_strongSafe`
 * Theorem 2 — (P+) part REFUTED as stated: `ProbShields.Thm2Counter.safeShield_not_permissive`
@@ -24,3 +27,4 @@ import ProbShields.Thm2Counter
 import ProbShields.Bellman
 import ProbShields.Thm2
 import ProbShields.Risk
+import ProbShields.Pess
