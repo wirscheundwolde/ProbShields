@@ -37,6 +37,32 @@ and their Lean counterparts.
 * Theorem 2 — (S+) part: `ProbShields.MDP.safeShield_strongSafe`
 * Theorem 2 — (P+) part REFUTED as stated: `ProbShields.Thm2Counter.safeShield_not_permissive`
   (a safe policy may act unsafely on paths it never visits; σ_Safe still overrides it there)
+* Conjecture 1 (`σ_pess = ⨅ SatShields`) REFUTED: `ProbShields.PessCounter.conjecture1_false`
+  (every saturated shield allows a policy that σ_pess blocks; uses Lemma 6 and the general
+  `MDP.saturated_keep_of_safe`)
+
+## Broken claims and their fixed versions (all in `ProbShields/Fixes.lean` unless noted)
+
+* Theorem 2 (P+). Broken: `Allow` demands `T(π) = π` on *every* path, including paths `π`
+  never visits. Fix: for `ν = 0`, σ_Safe leaves every safe policy unchanged on every path the
+  policy reaches with positive probability — `ProbShields.MDP.safeShield_permissive_as`.
+* Lemma 2, `ν = 0` part. Broken: the three shields need not be equal (same reason). Fix: the
+  inclusions hold, and every policy allowed by σ_opt (hence σ_pess, σ_Safe) is 0-safe and is left
+  unchanged by σ_Safe on its positive-probability paths — `ProbShields.MDP.lemma2_fixed`
+  (with `MDP.opt_allow_safe_zero`). Assumes `V_min(s₀) = 0` (needed for any 0-safe policy).
+* Theorem 4, pessimistic (P−). Broken: after a first intervention, σ_pess judges choices on the
+  *shielded* history, so it may block choices that no unsafe continuation of `π` uses. Fix: (P−)
+  holds at the first intervention — `ProbShields.MDP.pess_weakPermissive_first`
+  (core: `MDP.exists_unsafe_of_isafety`, a converse of Lemma 14 via ε-worst-case continuations).
+* Theorem 4, pessimistic (S+). The claim is true but the paper's proof is flawed; the Lean proof
+  applies Lemma 14 to `T(π)` — `ProbShields.MDP.pessShield_strongSafe`.
+* Theorem 1. Fixed by adding the hypothesis that the policy set is non-empty (`Thm1Hyp.nonempty`);
+  the paper's proof was circular and is replaced by induction on histories.
+* Lemmas 13, 14 (and the parts of Theorem 4 built on them). Fixed by assuming that bad states are
+  absorbing (`MDP.BadAbsorbing`).
+* Theorem 5. Stated relative to the existence of a safe canonical shield; for `ν ≥ V_min(s₀)`
+  this holds because σ_Safe is safe (`MDP.safeShield_strongSafe'`), and every safe policy lies in
+  a saturated shield (`MDP.exists_saturated_allow`).
 -/
 import ProbShields.Basic
 import ProbShields.Canonical
@@ -59,3 +85,5 @@ import ProbShields.Thm7
 import ProbShields.Constructed
 import ProbShields.Lemma11
 import ProbShields.Lemma9
+import ProbShields.Conjecture
+import ProbShields.Fixes

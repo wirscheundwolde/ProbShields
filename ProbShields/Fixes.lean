@@ -172,4 +172,256 @@ theorem MDP.lemma2_fixed (habs : M.BadAbsorbing) (h0 : M.Vmin M.s₀ = 0) :
   ⟨M.allow_safe_subset_pess 0, M.allow_pess_subset_opt habs 0 h0.le,
     fun _ hπ τ hτ => M.safeShield_permissive_as (M.opt_allow_safe_zero h0 hπ) τ hτ⟩
 
+/-! ### Theorem 4, pessimistic (P−), fixed: (P−) at the first intervention -/
+
+lemma MDP.pathPr_le_one (π : Policy S Act) : ∀ τ, M.pathPr π τ ≤ 1
+  | [] => le_rfl
+  | (a, s) :: τ => by
+    simp only [MDP.pathPr]
+    exact mul_le_one' (mul_le_one' (MDP.pathPr_le_one π τ) (PMF.coe_le_one _ _))
+      (PMF.coe_le_one _ _)
+
+/-- `ε`-optimal policies for the maximal risk. -/
+lemma MDP.exists_eps_max (s : S) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ ρ : Policy S Act, M.Vmax s ≤ (M.from s).prob ρ + ε := by
+  by_cases h0 : M.Vmax s = 0
+  · exact ⟨fun _ => PMF.pure (Classical.arbitrary Act), by rw [h0]; exact zero_le⟩
+  have hVt : M.Vmax s ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top (M.Vmax_le_one s)
+  have hlt : M.Vmax s - ε < ⨆ ρ : Policy S Act, (M.from s).prob ρ :=
+    ENNReal.sub_lt_self hVt h0 hε
+  obtain ⟨ρ, hρ⟩ := lt_iSup_iff.1 hlt
+  exact ⟨ρ, tsub_le_iff_right.1 hρ.le⟩
+
+/-- Where a path leaves `τ`: `none` while it is a prefix of `τ`, else the state reached by the
+first step off `τ` and the remaining path after it. -/
+noncomputable def dev (τ : FinPath S Act) : FinPath S Act → Option (S × FinPath S Act)
+  | [] => none
+  | (b, s) :: τ'' => match dev τ τ'' with
+    | none => open Classical in if (b, s) :: τ'' <:+ τ then none else some (s, [])
+    | some (s', rest) => some (s', (b, s) :: rest)
+
+lemma dev_of_suffix {τ : FinPath S Act} : ∀ {τ'' : FinPath S Act}, τ'' <:+ τ → dev τ τ'' = none
+  | [], _ => rfl
+  | (b, s) :: τ'', h => by
+    have := dev_of_suffix ((List.suffix_cons _ _).trans h)
+    simp [dev, this, h]
+
+lemma dev_append {τ τk : FinPath S Act} {b : Act} {s' : S} (hk : τk <:+ τ)
+    (hc : ¬ (b, s') :: τk <:+ τ) : ∀ rest, dev τ (rest ++ (b, s') :: τk) = some (s', rest)
+  | [] => by simp [dev, dev_of_suffix hk, hc]
+  | x :: rest => by
+    obtain ⟨a, s⟩ := x
+    simp [dev, dev_append hk hc rest]
+
+/-- Follow `π` along `τ`; after leaving `τ` into state `s`, follow `opt s`. -/
+noncomputable def devPolicy (τ : FinPath S Act) (π : Policy S Act) (opt : S → Policy S Act) :
+    Policy S Act := fun τ'' =>
+  match dev τ τ'' with
+  | none => π τ''
+  | some (s', rest) => opt s' rest
+
+lemma devPolicy_of_suffix {τ τ'' : FinPath S Act} {π : Policy S Act} {opt : S → Policy S Act}
+    (h : τ'' <:+ τ) : devPolicy τ π opt τ'' = π τ'' := by
+  simp [devPolicy, dev_of_suffix h]
+
+lemma shift_devPolicy {τ τk : FinPath S Act} {π : Policy S Act} {opt : S → Policy S Act}
+    {b : Act} {s' : S} (hk : τk <:+ τ) (hc : ¬ (b, s') :: τk <:+ τ) :
+    shift (devPolicy τ π opt) ((b, s') :: τk) = opt s' := by
+  funext rest
+  simp [shift, devPolicy, dev_append hk hc rest]
+
+/-- One step of the lower bound: `Q_max` is at most the risk plus `ε` plus the shortfall on the
+continuation along `τ`. -/
+lemma MDP.Qmax_le_step (τ τ' : FinPath S Act) (ρ : Policy S Act) (ε : ℝ≥0∞)
+    (hb : M.last τ' ∉ M.bad)
+    (hoff : ∀ b s, ¬ (b, s) :: τ' <:+ τ → M.Vmax s ≤ M.reach ρ ((b, s) :: τ') + ε) :
+    M.Qmax (M.last τ') (ρ τ') ≤ M.reach ρ τ' + ε + ∑ b, ρ τ' b * ∑ s, M.P (M.last τ') b s *
+      (open Classical in
+        if (b, s) :: τ' <:+ τ then M.Vmax s - M.reach ρ ((b, s) :: τ') else 0) := by
+  classical
+  have hpt : ∀ b s, M.Vmax s ≤ M.reach ρ ((b, s) :: τ') + ε +
+      (if (b, s) :: τ' <:+ τ then M.Vmax s - M.reach ρ ((b, s) :: τ') else 0) := by
+    intro b s; split_ifs with h
+    · calc M.Vmax s ≤ M.reach ρ ((b, s) :: τ') + (M.Vmax s - M.reach ρ ((b, s) :: τ')) :=
+            le_add_tsub
+        _ ≤ _ := by gcongr; exact le_self_add
+    · simpa using hoff b s h
+  calc M.Qmax (M.last τ') (ρ τ')
+      = ∑ b, ρ τ' b * ∑ s, M.P (M.last τ') b s * M.Vmax s := rfl
+    _ ≤ ∑ b, ρ τ' b * ∑ s, M.P (M.last τ') b s * (M.reach ρ ((b, s) :: τ') + ε +
+          (if (b, s) :: τ' <:+ τ then M.Vmax s - M.reach ρ ((b, s) :: τ') else 0)) := by
+        gcongr with b _ s _; exact hpt b s
+    _ = _ := by
+        have e1 : ∀ b, ρ τ' b * ∑ s, M.P (M.last τ') b s * (M.reach ρ ((b, s) :: τ') + ε +
+            (if (b, s) :: τ' <:+ τ then M.Vmax s - M.reach ρ ((b, s) :: τ') else 0)) =
+            ρ τ' b * ∑ s, M.P (M.last τ') b s * M.reach ρ ((b, s) :: τ') + ρ τ' b * ε +
+            ρ τ' b * ∑ s, M.P (M.last τ') b s *
+              (if (b, s) :: τ' <:+ τ then M.Vmax s - M.reach ρ ((b, s) :: τ') else 0) := by
+          intro b
+          simp only [mul_add, Finset.sum_add_distrib]
+          rw [← Finset.sum_mul, pmf_sum_one, one_mul]
+        rw [Finset.sum_congr rfl fun b _ => e1 b, Finset.sum_add_distrib, Finset.sum_add_distrib,
+          ← Finset.sum_mul, pmf_sum_one, one_mul, M.reach_eq ρ τ', if_neg hb]
+
+/-- The core lower bound: following `π` along `τ` and acting `ε`-worst elsewhere,
+`V_max(s₀) ≤ V_ρ(s₀) + isafety(h_τ, π(τ)) + (|τ| + 1) ε`. -/
+lemma MDP.Vmax_le_dev (habs : M.BadAbsorbing) (π : Policy S Act) (τ : FinPath S Act)
+    {ε : ℝ≥0∞} (opt : S → Policy S Act) (hopt : ∀ s, M.Vmax s ≤ (M.from s).prob (opt s) + ε) :
+    M.Vmax M.s₀ ≤ M.prob (devPolicy τ π opt) + M.isafety (histOf π τ) (π τ) +
+      (τ.length + 1) * ε := by
+  classical
+  set ρ := devPolicy τ π opt
+  have hagree : ∀ τ', τ' <:+ τ → ρ τ' = π τ' := fun τ' h => devPolicy_of_suffix h
+  have hoff : ∀ τ', τ' <:+ τ → ∀ b s, ¬ (b, s) :: τ' <:+ τ →
+      M.Vmax s ≤ M.reach ρ ((b, s) :: τ') + ε := by
+    intro τ' h b s hc
+    rw [M.reach_shift, shift_devPolicy h hc]
+    simpa using hopt s
+  let iS : FinPath S Act → ℝ≥0∞ := fun τ => match τ with
+    | [] => 0
+    | (_, _) :: τ' => M.isafety (histOf π τ') (π τ')
+  have hsplit : ∀ τ', M.isafety (histOf π τ') (π τ') = iS τ' + M.histPr (histOf π τ') *
+      (M.Vmax (M.last τ') - M.Qmax (M.last τ') (π τ')) := by
+    intro τ'
+    cases τ' with
+    | nil => simp [iS, histOf, MDP.isafety, MDP.histPr]
+    | cons x τ'' => obtain ⟨a, s⟩ := x; rfl
+  have hPr : ∀ a s' τ', M.histPr (histOf π ((a, s') :: τ')) =
+      M.histPr (histOf π τ') * (π τ' a * M.P (M.last τ') a s') := by
+    intro a s' τ'
+    simp only [histOf, MDP.histPr, path_histOf, mul_assoc]
+  have hH1 : ∀ τ', M.histPr (histOf π τ') ≤ 1 := fun τ' => by
+    rw [M.histPr_histOf]; exact M.pathPr_le_one π τ'
+  -- the shortfall at `τ'` against `Q_max`
+  have hshort : ∀ τ', τ' <:+ τ → M.Vmax (M.last τ') - M.reach ρ τ' ≤
+      (M.Vmax (M.last τ') - M.Qmax (M.last τ') (π τ')) + ε + ∑ b, π τ' b *
+        ∑ s, M.P (M.last τ') b s *
+          (if (b, s) :: τ' <:+ τ then M.Vmax s - M.reach ρ ((b, s) :: τ') else 0) := by
+    intro τ' h
+    by_cases hb : M.last τ' ∈ M.bad
+    · rw [M.reach_eq, if_pos hb, M.Vmax_bad hb, tsub_self]; exact zero_le
+    have hQ := M.Qmax_le_step τ τ' ρ ε hb (hoff τ' h)
+    rw [hagree τ' h] at hQ
+    calc M.Vmax (M.last τ') - M.reach ρ τ'
+        ≤ (M.Vmax (M.last τ') - M.Qmax (M.last τ') (π τ')) +
+          (M.Qmax (M.last τ') (π τ') - M.reach ρ τ') := tsub_le_tsub_add_tsub
+      _ ≤ _ := by
+        rw [add_assoc]
+        gcongr
+        rw [tsub_le_iff_left, ← add_assoc]
+        convert hQ using 3
+  -- telescoping along the prefixes of `τ`
+  have C : ∀ τ', τ' <:+ τ → M.Vmax M.s₀ ≤ M.prob ρ + iS τ' + M.histPr (histOf π τ') *
+      (M.Vmax (M.last τ') - M.reach ρ τ') + τ'.length * ε := by
+    intro τ'
+    induction τ' with
+    | nil =>
+      intro _
+      simp only [iS, add_zero, histOf, MDP.histPr, one_mul, MDP.last_nil, List.length_nil,
+        Nat.cast_zero, zero_mul]
+      exact le_add_tsub
+    | cons x τ' ih =>
+      obtain ⟨a, s'⟩ := x
+      intro h
+      have hτ' : τ' <:+ τ := (List.suffix_cons _ _).trans h
+      refine (ih hτ').trans ?_
+      have hsum : ∑ b, π τ' b * ∑ s, M.P (M.last τ') b s *
+          (if (b, s) :: τ' <:+ τ then M.Vmax s - M.reach ρ ((b, s) :: τ') else 0) =
+          π τ' a * (M.P (M.last τ') a s' * (M.Vmax s' - M.reach ρ ((a, s') :: τ'))) := by
+        rw [Finset.sum_eq_single a]
+        · rw [Finset.sum_eq_single s']
+          · rw [if_pos h]
+          · intro s _ hs
+            rw [if_neg]; · simp
+            intro h'; exact hs (Prod.mk.inj (suffix_eq_of_cons h' h)).2
+          · simp
+        · intro b _ hb
+          refine mul_eq_zero_of_right _ (Finset.sum_eq_zero fun s _ => ?_)
+          rw [if_neg]; · simp
+          intro h'; exact hb (Prod.mk.inj (suffix_eq_of_cons h' h)).1
+        · simp
+      have hs := hshort τ' hτ'
+      rw [hsum] at hs
+      show _ ≤ M.prob ρ + M.isafety (histOf π τ') (π τ') + M.histPr (histOf π ((a, s') :: τ')) *
+        (M.Vmax s' - M.reach ρ ((a, s') :: τ')) + ((τ'.length + 1 : ℕ) : ℝ≥0∞) * ε
+      rw [hsplit τ', hPr]
+      set H := M.histPr (histOf π τ')
+      calc M.prob ρ + iS τ' + H * (M.Vmax (M.last τ') - M.reach ρ τ') + τ'.length * ε
+          ≤ M.prob ρ + iS τ' + H * ((M.Vmax (M.last τ') - M.Qmax (M.last τ') (π τ')) + ε +
+              π τ' a * (M.P (M.last τ') a s' * (M.Vmax s' - M.reach ρ ((a, s') :: τ')))) +
+              τ'.length * ε := by gcongr
+        _ ≤ M.prob ρ + iS τ' + (H * (M.Vmax (M.last τ') - M.Qmax (M.last τ') (π τ')) + ε +
+              H * (π τ' a * M.P (M.last τ') a s') *
+                (M.Vmax s' - M.reach ρ ((a, s') :: τ'))) + τ'.length * ε := by
+            have e : H * (π τ' a * (M.P (M.last τ') a s' * (M.Vmax s' - M.reach ρ ((a, s') :: τ'))))
+                = H * (π τ' a * M.P (M.last τ') a s') * (M.Vmax s' - M.reach ρ ((a, s') :: τ')) := by
+              ring
+            have e2 : H * ε ≤ ε := mul_le_of_le_one_left' (hH1 τ')
+            rw [mul_add, mul_add, e]
+            gcongr
+        _ = _ := by push_cast; ring
+  have hfin := C τ List.suffix_rfl
+  have hlast := hshort τ List.suffix_rfl
+  have hzero : ∑ b, π τ b * ∑ s, M.P (M.last τ) b s *
+      (if (b, s) :: τ <:+ τ then M.Vmax s - M.reach ρ ((b, s) :: τ) else 0) = 0 := by
+    refine Finset.sum_eq_zero fun b _ => mul_eq_zero_of_right _ (Finset.sum_eq_zero fun s _ => ?_)
+    rw [if_neg]; · simp
+    intro h'; have := h'.length_le; simp at this
+  rw [hzero, add_zero] at hlast
+  refine hfin.trans ?_
+  rw [hsplit τ]
+  set H := M.histPr (histOf π τ)
+  calc M.prob ρ + iS τ + H * (M.Vmax (M.last τ) - M.reach ρ τ) + τ.length * ε
+      ≤ M.prob ρ + iS τ + H * ((M.Vmax (M.last τ) - M.Qmax (M.last τ) (π τ)) + ε) +
+          τ.length * ε := by gcongr
+    _ ≤ M.prob ρ + iS τ + (H * (M.Vmax (M.last τ) - M.Qmax (M.last τ) (π τ)) + ε) +
+          τ.length * ε := by
+        rw [mul_add]; gcongr; exact mul_le_of_le_one_left' (hH1 τ)
+    _ = _ := by ring
+
+/-- If the incurred safety at `(h_τ, π(τ))` is below `V_max(s₀) - ν`, some policy agreeing with
+`π` on all prefixes of `τ` is unsafe. -/
+theorem MDP.exists_unsafe_of_isafety (habs : M.BadAbsorbing) {ν : ℝ≥0∞} (π : Policy S Act)
+    (τ : FinPath S Act) (h : M.isafety (histOf π τ) (π τ) + ν < M.Vmax M.s₀) :
+    ∃ ρ, ρ ∉ M.Safe ν ∧ ∀ τ', τ' <:+ τ → ρ τ' = π τ' := by
+  set I := M.isafety (histOf π τ) (π τ)
+  set δ := M.Vmax M.s₀ - (I + ν)
+  have hδ : δ ≠ 0 := (tsub_pos_of_lt h).ne'
+  have hn : ((τ.length + 1 : ℕ) : ℝ≥0∞) ≠ 0 := by simp
+  obtain ⟨m, hm⟩ := ENNReal.exists_inv_nat_lt
+    (ENNReal.div_pos hδ (ENNReal.natCast_ne_top (τ.length + 1))).ne'
+  set ε : ℝ≥0∞ := (m : ℝ≥0∞)⁻¹
+  have hε : ε ≠ 0 := ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top m)
+  have hεδ : ((τ.length + 1 : ℕ) : ℝ≥0∞) * ε < δ := by
+    rw [mul_comm]; exact ENNReal.mul_lt_of_lt_div hm
+  choose opt hopt using fun s => M.exists_eps_max s hε
+  refine ⟨devPolicy τ π opt, fun hs => ?_, fun τ' h => devPolicy_of_suffix h⟩
+  have hb := M.Vmax_le_dev habs π τ opt hopt
+  have hs' : M.prob (devPolicy τ π opt) ≤ ν := hs
+  have hIt : I + ν ≠ ⊤ := ne_top_of_lt h
+  have : M.Vmax M.s₀ < M.Vmax M.s₀ := by
+    calc M.Vmax M.s₀ ≤ M.prob (devPolicy τ π opt) + I + (τ.length + 1) * ε := hb
+      _ ≤ ν + I + ((τ.length + 1 : ℕ) : ℝ≥0∞) * ε := by push_cast; gcongr
+      _ = (I + ν) + ((τ.length + 1 : ℕ) : ℝ≥0∞) * ε := by ring
+      _ < (I + ν) + δ := ENNReal.add_lt_add_left hIt hεδ
+      _ = M.Vmax M.s₀ := add_tsub_cancel_of_le h.le
+  exact lt_irrefl _ this
+
+/-- **Theorem 4, pessimistic (P−), fixed.** At the first point `τ` where `σ_pess` changes `π`
+(so far the shielded history coincides with `π`'s own), some unsafe policy agrees with `π` on all
+prefixes of `τ`. (The paper's (P−) fails at later interventions: `PessCounter`.) -/
+theorem MDP.pess_weakPermissive_first (habs : M.BadAbsorbing) (ν : ℝ≥0∞) (π : Policy S Act)
+    (τ : FinPath S Act)
+    (hpre : ∀ τ', τ' <:+ τ → τ'.length < τ.length → (M.pessShield ν).T π τ' = π τ')
+    (hne : (M.pessShield ν).T π τ ≠ π τ) :
+    ∃ πu, πu ∉ M.Safe ν ∧ ∀ τ', τ' <:+ τ → πu τ' = π τ' := by
+  have hh : (M.pessShield ν).hist π τ = histOf π τ := by
+    rw [Shield.hist_eq_histOf]; exact histOf_congr' hpre
+  have hblock : ¬ (M.Vmax M.s₀ - ν ≤ M.isafety (histOf π τ) (π τ)) := by
+    intro hc
+    apply hne
+    show (M.pessShield ν) ((M.pessShield ν).hist π τ) (π τ) = π τ
+    rw [hh]; unfold MDP.pessShield; rw [if_pos hc]
+  exact M.exists_unsafe_of_isafety habs π τ (lt_tsub_iff_right.1 (not_le.1 hblock))
+
 end ProbShields
