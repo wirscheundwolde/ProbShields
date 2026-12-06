@@ -55,7 +55,13 @@ and their Lean counterparts.
   inclusions hold, and every policy allowed by σ_opt (hence σ_pess, σ_Safe) is 0-safe and is left
   unchanged by σ_Safe on its positive-probability paths — `ProbShields.MDP.lemma2_fixed`
   (with `MDP.opt_allow_safe_zero`). Assumes `V_min(s₀) = 0` (needed for any 0-safe policy).
-* Theorem 4, pessimistic (P−). Broken: after a first intervention, σ_pess judges choices on the
+* Theorem 4, pessimistic (P−), fixed by correcting the definition of (P−): the unsafe witness must
+  agree with what the shield observes — the shielded choices `T(π)` before `τ` and the proposed
+  `π(τ)` at `τ` — not with `π`'s original earlier choices, which the shield cannot see
+  (`ProbShields.WeakPermissive'`). Then σ_pess satisfies (P−'):
+  `ProbShields.MDP.pessShield_weakPermissive'`, and Lemma 4 (P+ ⇒ P−') still holds:
+  `ProbShields.weakPermissive'_of_strongPermissive`.
+* Theorem 4, pessimistic (P−), alternative fix keeping the paper's (P−). Broken: after a first intervention, σ_pess judges choices on the
   *shielded* history, so it may block choices that no unsafe continuation of `π` uses. Fix: (P−)
   holds at the first intervention — `ProbShields.MDP.pess_weakPermissive_first`
   (core: `MDP.exists_unsafe_of_isafety`, a converse of Lemma 14 via ε-worst-case continuations).

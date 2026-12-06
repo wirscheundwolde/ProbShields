@@ -425,3 +425,69 @@ theorem MDP.pess_weakPermissive_first (habs : M.BadAbsorbing) (ν : ℝ≥0∞) 
   exact M.exists_unsafe_of_isafety habs π τ (lt_tsub_iff_right.1 (not_le.1 hblock))
 
 end ProbShields
+
+namespace ProbShields
+
+variable {S Act : Type*} (M : MDP S Act)
+variable [Fintype S] [Fintype Act] [DecidablePred (· ∈ M.bad)] [Nonempty Act]
+
+/-- (P−), corrected: blocking at `τ` is only allowed if some unsafe policy is consistent with
+what the shield observes there — the *shielded* choices `T(π)` before `τ` and the proposed
+choice `π(τ)` at `τ`. -/
+def WeakPermissive' (σ : Shield S Act) (ν : ℝ≥0∞) : Prop :=
+  ∀ π τ, σ.T π τ ≠ π τ → ∃ πu ∉ M.Safe ν,
+    πu τ = π τ ∧ ∀ τ', τ' <:+ τ → τ'.length < τ.length → πu τ' = σ.T π τ'
+
+/-- **Theorem 4, pessimistic (P−)**, with the corrected definition of (P−). -/
+theorem MDP.pessShield_weakPermissive' (habs : M.BadAbsorbing) (ν : ℝ≥0∞) :
+    WeakPermissive' M (M.pessShield ν) ν := by
+  classical
+  intro π τ hne
+  -- the observed policy: shielded before `τ`, proposed at `τ`
+  let π' : Policy S Act := fun τ' => if τ' = τ then π τ else (M.pessShield ν).T π τ'
+  have hpre : ∀ τ', τ' <:+ τ → τ'.length < τ.length → π' τ' = (M.pessShield ν).T π τ' :=
+    fun τ' _ hl => if_neg (by rintro rfl; omega)
+  have hh : (M.pessShield ν).hist π τ = histOf π' τ := by
+    rw [Shield.hist_eq_histOf]; exact histOf_congr' fun τ' h hl => (hpre τ' h hl).symm
+  have hτ : π' τ = π τ := if_pos rfl
+  have hblock : ¬ (M.Vmax M.s₀ - ν ≤ M.isafety (histOf π' τ) (π' τ)) := by
+    intro hc
+    apply hne
+    show (M.pessShield ν) ((M.pessShield ν).hist π τ) (π τ) = π τ
+    rw [hh, ← hτ]; unfold MDP.pessShield; rw [if_pos hc]
+  obtain ⟨πu, hu, hag⟩ :=
+    M.exists_unsafe_of_isafety habs π' τ (lt_tsub_iff_right.1 (not_le.1 hblock))
+  exact ⟨πu, hu, (hag τ List.suffix_rfl).trans hτ,
+    fun τ' h hl => (hag τ' h).trans (hpre τ' h hl)⟩
+
+/-- **Lemma 4** with the corrected (P−): (P+) implies (P−') for idempotent shields (e.g. all
+canonical shields and all concrete shields of the paper). -/
+theorem weakPermissive'_of_strongPermissive {σ : Shield S Act} {ν : ℝ≥0∞}
+    (idem : ∀ h d, σ h (σ h d) = σ h d) (hP : StrongPermissive M σ ν) :
+    WeakPermissive' M σ ν := by
+  classical
+  intro π τ hne
+  let π' : Policy S Act := fun τ' => if τ' = τ then π τ else σ.T π τ'
+  have hpre : ∀ τ', τ' <:+ τ → τ'.length < τ.length → π' τ' = σ.T π τ' :=
+    fun τ' _ hl => if_neg (by rintro rfl; omega)
+  have hhist : ∀ τ', τ' <:+ τ → σ.hist π' τ' = σ.hist π τ' := by
+    intro τ'
+    induction τ' with
+    | nil => intro _; rfl
+    | cons x τ₀ ih =>
+      obtain ⟨a, s⟩ := x
+      intro h
+      have h₀ : τ₀ <:+ τ := (List.suffix_cons _ _).trans h
+      show (σ (σ.hist π' τ₀) (π' τ₀), a, s) :: σ.hist π' τ₀ =
+        (σ (σ.hist π τ₀) (π τ₀), a, s) :: σ.hist π τ₀
+      rw [ih h₀, hpre τ₀ h₀ (by have := h.length_le; simp at this; omega)]
+      show (σ (σ.hist π τ₀) (σ (σ.hist π τ₀) (π τ₀)), a, s) :: _ = _
+      rw [idem]
+  have hτ : π' τ = π τ := if_pos rfl
+  have hnot : π' ∉ σ.Allow := fun hA => hne (by
+    have := congrFun hA τ
+    show σ (σ.hist π τ) (π τ) = π τ
+    rw [← hhist τ List.suffix_rfl, ← hτ]; exact this)
+  exact ⟨π', fun hs => hnot (hP hs), hτ, hpre⟩
+
+end ProbShields
