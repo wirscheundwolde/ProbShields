@@ -1,0 +1,15 @@
+/-
+Index: results of "Shields to Guarantee Probabilistic Safety in MDPs" (arXiv:2605.10888)
+and their Lean counterparts.
+
+* Lemma 1   — `ProbShields.Shield.mix_allow_subset`
+* Theorem 1 — `ProbShields.existsUnique_canonical`
+* Theorem 3 — `ProbShields.Fig2.no_safe_permissive_shield`
+* Lemma 4   — `ProbShields.weakSafe_of_strongSafe`, `ProbShields.weakPermissive_of_strongPermissive`
+* Theorem 6 — `ProbShields.CShield.completeLattice`, `CShield.sup_fix_iff`, `CShield.inf_fix_iff`
+* Lemma 8   — `ProbShields.CShield.top_bot`
+-/
+import ProbShields.Basic
+import ProbShields.Canonical
+import ProbShields.Impossibility
+import ProbShields.Lattice
