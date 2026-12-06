@@ -15,6 +15,7 @@ and their Lean counterparts.
 * Lemma 6   — `ProbShields.MDP.saturated_convex` (binary convex combinations; saturation within
   canonical shields, `MDP.Saturated`)
 * Lemma 7   — not formalized: a meta-theoretic claim (independence of the axiom of choice)
+* Lemma 11  — `ProbShields.Fig2.onlineT_unsafe` (step-wise transformer `MDP.onlineT`)
 * Theorem 8 — `ProbShields.MDP.construct_saturated_safe` (point shields `MDP.point`, safe
   extension `MDP.safeExt`, constructed shields `MDP.construct`; also `σ_Safe` is (S+) for all
   `ν ≥ V_min(s₀)`: `MDP.safeShield_strongSafe'`)
@@ -54,3 +55,4 @@ import ProbShields.Lemma12
 import ProbShields.Convex
 import ProbShields.Thm7
 import ProbShields.Constructed
+import ProbShields.Lemma11
