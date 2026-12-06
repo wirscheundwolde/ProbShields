@@ -12,6 +12,9 @@ and their Lean counterparts.
 * Lemma 2   — `ν = 0 ⇒ σ_opt = σ_Safe` REFUTED: `ProbShields.Thm2Counter.opt_ne_safe`
 * Lemma 5   — `ProbShields.Lemma5.deltaShield_not_weakPermissive`, `ProbShields.Lemma5.deltaShield_not_weakSafe`
 * Lemma 12  — `ProbShields.MDP.lemma12`
+* Lemma 6   — `ProbShields.MDP.saturated_convex` (binary convex combinations; saturation within
+  canonical shields, `MDP.Saturated`)
+* Lemma 7   — not formalized: a meta-theoretic claim (independence of the axiom of choice)
 * Theorem 5 — `ProbShields.MDP.exists_saturated` (Zorn over safe canonical shields; assumes some
   safe canonical shield exists, e.g. `exists_saturated_of_Vmin_zero`); chain step `MDP.sSup_chain_safe`
 * Lemma 13  — `ProbShields.MDP.irisk_le` (additive form; assumes bad states absorbing)
@@ -43,3 +46,4 @@ import ProbShields.PessCounter
 import ProbShields.Lemma5
 import ProbShields.Saturated
 import ProbShields.Lemma12
+import ProbShields.Convex
