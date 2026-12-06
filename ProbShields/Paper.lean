@@ -8,9 +8,11 @@ and their Lean counterparts.
 * Lemma 4   — `ProbShields.weakSafe_of_strongSafe`, `ProbShields.weakPermissive_of_strongPermissive`
 * Theorem 6 — `ProbShields.CShield.completeLattice`, `CShield.sup_fix_iff`, `CShield.inf_fix_iff`
 * Lemma 8   — `ProbShields.CShield.top_bot`
-* Lemma 2   — inclusions: `ProbShields.MDP.allow_safe_subset_pess`, `ProbShields.MDP.allow_pess_subset_opt`
+* Lemma 2   — inclusions: `ProbShields.MDP.allow_safe_subset_pess`,
+  `ProbShields.MDP.allow_pess_subset_opt`
 * Lemma 2   — `ν = 0 ⇒ σ_opt = σ_Safe` REFUTED: `ProbShields.Thm2Counter.opt_ne_safe`
-* Lemma 5   — `ProbShields.Lemma5.deltaShield_not_weakPermissive`, `ProbShields.Lemma5.deltaShield_not_weakSafe`
+* Lemma 5   — `ProbShields.Lemma5.deltaShield_not_weakPermissive`,
+  `ProbShields.Lemma5.deltaShield_not_weakSafe`
 * Lemma 12  — `ProbShields.MDP.lemma12`
 * Lemma 6   — `ProbShields.MDP.saturated_convex` (binary convex combinations; saturation within
   canonical shields, `MDP.Saturated`)
@@ -24,15 +26,17 @@ and their Lean counterparts.
 * Theorem 7 — `ProbShields.MDP.pess_le_saturated`, `ProbShields.MDP.opt_eq_sSup_saturated`
   (allow sets; needs absorbing bad states and `V_min(s₀) ≤ ν`)
 * Theorem 5 — `ProbShields.MDP.exists_saturated` (Zorn over safe canonical shields; assumes some
-  safe canonical shield exists, e.g. `exists_saturated_of_Vmin_zero`); chain step `MDP.sSup_chain_safe`
+  safe canonical shield exists, e.g. `exists_saturated_of_Vmin_zero`); chain step
+  `MDP.sSup_chain_safe`
 * Lemma 13  — `ProbShields.MDP.irisk_le` (additive form; assumes bad states absorbing)
 * Theorem 4 — optimistic shield (P+): `ProbShields.MDP.optShield_strongPermissive`
 * Theorem 4 — optimistic shield (S−): `ProbShields.MDP.optShield_weakSafe`
 * Lemma 14  — `ProbShields.MDP.isafety_le` (additive form; assumes bad states absorbing)
 * Theorem 4 — pessimistic shield (S+): `ProbShields.MDP.pessShield_strongSafe`
   (proof differs from the paper: Lemma 14 is applied to T(π), not π)
-* Theorem 4 — pessimistic shield (P−) REFUTED: `ProbShields.PessCounter.pessShield_not_weakPermissive`
-  (the shield measures incurred safety on T(π)'s history, not π's)
+* Theorem 4 — pessimistic shield (P−) REFUTED:
+  `ProbShields.PessCounter.pessShield_not_weakPermissive` (the shield measures incurred safety on
+  T(π)'s history, not π's)
 * Bellman equation for V_min (infrastructure) — `ProbShields.MDP.Vmin_bellman`
 * Theorem 2 — (S+) part: `ProbShields.MDP.safeShield_strongSafe`
 * Theorem 2 — (P+) part REFUTED as stated: `ProbShields.Thm2Counter.safeShield_not_permissive`
@@ -48,9 +52,10 @@ and their Lean counterparts.
   `ν ≥ V_min(s₀)` (`MDP.safeShieldAS_strongSafe`) and (P+) for `ν = 0`
   (`MDP.safeShieldAS_strongPermissive`). With it, Lemma 2 (`ν = 0`) becomes
   `Allow(σ_opt) = Allow(σ'_Safe) = Safe` (`MDP.lemma2_fixed_shield`).
-* Theorem 2 (P+), alternative fix keeping σ_Safe. Broken: `Allow` demands `T(π) = π` on *every* path, including paths `π`
-  never visits. Fix: for `ν = 0`, σ_Safe leaves every safe policy unchanged on every path the
-  policy reaches with positive probability — `ProbShields.MDP.safeShield_permissive_as`.
+* Theorem 2 (P+), alternative fix keeping σ_Safe. Broken: `Allow` demands `T(π) = π` on *every*
+  path, including paths `π` never visits. Fix: for `ν = 0`, σ_Safe leaves every safe policy
+  unchanged on every path the policy reaches with positive probability —
+  `ProbShields.MDP.safeShield_permissive_as`.
 * Lemma 2, `ν = 0` part. Broken: the three shields need not be equal (same reason). Fix: the
   inclusions hold, and every policy allowed by σ_opt (hence σ_pess, σ_Safe) is 0-safe and is left
   unchanged by σ_Safe on its positive-probability paths — `ProbShields.MDP.lemma2_fixed`
@@ -61,9 +66,10 @@ and their Lean counterparts.
   (`ProbShields.WeakPermissive'`). Then σ_pess satisfies (P−'):
   `ProbShields.MDP.pessShield_weakPermissive'`, and Lemma 4 (P+ ⇒ P−') still holds:
   `ProbShields.weakPermissive'_of_strongPermissive`.
-* Theorem 4, pessimistic (P−), alternative fix keeping the paper's (P−). Broken: after a first intervention, σ_pess judges choices on the
-  *shielded* history, so it may block choices that no unsafe continuation of `π` uses. Fix: (P−)
-  holds at the first intervention — `ProbShields.MDP.pess_weakPermissive_first`
+* Theorem 4, pessimistic (P−), alternative fix keeping the paper's (P−). Broken: after a first
+  intervention, σ_pess judges choices on the *shielded* history, so it may block choices that no
+  unsafe continuation of `π` uses. Fix: (P−) holds at the first intervention —
+  `ProbShields.MDP.pess_weakPermissive_first`
   (core: `MDP.exists_unsafe_of_isafety`, a converse of Lemma 14 via ε-worst-case continuations).
 * Theorem 4, pessimistic (S+). The claim is true but the paper's proof is flawed; the Lean proof
   applies Lemma 14 to `T(π)` — `ProbShields.MDP.pessShield_strongSafe`.
