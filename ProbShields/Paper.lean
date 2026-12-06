@@ -15,6 +15,8 @@ and their Lean counterparts.
 * Lemma 6   — `ProbShields.MDP.saturated_convex` (binary convex combinations; saturation within
   canonical shields, `MDP.Saturated`)
 * Lemma 7   — not formalized: a meta-theoretic claim (independence of the axiom of choice)
+* Theorem 7 — `ProbShields.MDP.pess_le_saturated`, `ProbShields.MDP.opt_eq_sSup_saturated`
+  (allow sets; needs absorbing bad states and `V_min(s₀) ≤ ν`)
 * Theorem 5 — `ProbShields.MDP.exists_saturated` (Zorn over safe canonical shields; assumes some
   safe canonical shield exists, e.g. `exists_saturated_of_Vmin_zero`); chain step `MDP.sSup_chain_safe`
 * Lemma 13  — `ProbShields.MDP.irisk_le` (additive form; assumes bad states absorbing)
@@ -47,3 +49,4 @@ import ProbShields.Lemma5
 import ProbShields.Saturated
 import ProbShields.Lemma12
 import ProbShields.Convex
+import ProbShields.Thm7
