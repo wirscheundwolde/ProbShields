@@ -8,6 +8,8 @@ and their Lean counterparts.
 * Lemma 4   — `ProbShields.weakSafe_of_strongSafe`, `ProbShields.weakPermissive_of_strongPermissive`
 * Theorem 6 — `ProbShields.CShield.completeLattice`, `CShield.sup_fix_iff`, `CShield.inf_fix_iff`
 * Lemma 8   — `ProbShields.CShield.top_bot`
+* Lemma 13  — `ProbShields.MDP.irisk_le` (additive form; assumes bad states absorbing)
+* Theorem 4 — optimistic shield (P+): `ProbShields.MDP.optShield_strongPermissive`
 * Bellman equation for V_min (infrastructure) — `ProbShields.MDP.Vmin_bellman`
 * Theorem 2 — (S+) part: `ProbShields.MDP.safeShield_strongSafe`
 * Theorem 2 — (P+) part REFUTED as stated: `ProbShields.Thm2Counter.safeShield_not_permissive`
@@ -21,3 +23,4 @@ import ProbShields.Values
 import ProbShields.Thm2Counter
 import ProbShields.Bellman
 import ProbShields.Thm2
+import ProbShields.Risk
