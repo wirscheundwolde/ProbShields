@@ -167,57 +167,62 @@ lemma actSafe_s1 : M.ActSafe s1 = {x | x ≠ w} := by
   simp only [MDP.ActSafe, Set.mem_ofPred_eq, show M.P s1 x = P s1 x from rfl, P, Vmin_s1]
   by_cases hx : x = w <;> simp [hx, PMF.pure_apply, Vmin_bad, Vmin_good]
 
+lemma pure_of_support (p : PMF A) (x : A) (hp : ∀ y, y ≠ x → p y = 0) : p = PMF.pure x := by
+  classical
+  ext y
+  by_cases hy : y = x
+  · subst hy
+    have := pmf_sum_one p
+    rw [Finset.sum_eq_single y (fun b _ hb => hp b hb) (by simp)] at this
+    simp [this]
+  · simp [hp y hy, PMF.pure_apply, hy]
+
+lemma restrict_eq (d : PMF A) (X : Set A) (x : A) (hxX : x ∈ X) (hx : d x ≠ 0)
+    (hy : ∀ y, y ≠ x → y ∈ X → d y = 0) : restrict d X = PMF.pure x := by
+  classical
+  have hex : ∃ b ∈ X, b ∈ d.support := ⟨x, hxX, (PMF.mem_support_iff _ _).2 hx⟩
+  unfold restrict
+  rw [dif_pos hex]
+  refine pure_of_support _ x fun y hyx => ?_
+  by_cases hyX : y ∈ X <;> simp [PMF.filter_apply, hyX, hy y hyx]
+
+lemma d0_apply (x : A) : d0 x = if x = a ∨ x = e then 2⁻¹ else 0 := by
+  simp [d0, PMF.ofFintype_apply]
+
+lemma d1_apply (x : A) : d1 x = if x = z then 4⁻¹ else if x = w then 1 - 4⁻¹ else 0 := by
+  simp [d1, PMF.ofFintype_apply]
+
+/-- The pessimistic shield's first decision on `π`: block and project to `a`. -/
+lemma pess_T0 : (M.pessShield 2⁻¹).T π [] = PMF.pure a := by
+  classical
+  show M.pessShield 2⁻¹ [] d0 = PMF.pure a
+  unfold MDP.pessShield
+  rw [show M.last (Hist.path ([] : Hist St A)) = s0 from rfl]
+  rw [if_neg]
+  · refine restrict_eq _ _ a (by simp [actSafe_s0]) (by simp [d0_apply]) fun y hy hyX => ?_
+    have : y ≠ e := by simpa [actSafe_s0] using hyX
+    simp [d0_apply, hy, this]
+  · simp only [MDP.isafety, MDP.Qmax, MDP.Q, show M.s₀ = s0 from rfl, Vmax_s0,
+      ENNReal.one_sub_inv_two]
+    rw [sum_A]
+    simp only [d0_apply, show ∀ x, M.P s0 x = P s0 x from fun _ => rfl, P, PMF.pure_apply]
+    rw [sum_St, sum_St, sum_St, sum_St]
+    simp [Vmax_s1, Vmax_s3]
+    have hc : (2⁻¹ : ℝ≥0∞) + 2⁻¹ * 4⁻¹ ≤ 1 := by
+      calc (2⁻¹ : ℝ≥0∞) + 2⁻¹ * 4⁻¹ ≤ 2⁻¹ + 2⁻¹ := by
+            gcongr; exact mul_le_of_le_one_right' (by norm_num)
+        _ = 1 := ENNReal.inv_two_add_inv_two
+    refine ENNReal.sub_lt_of_lt_add hc ?_
+    rw [← add_assoc, ENNReal.inv_two_add_inv_two]
+    exact ENNReal.lt_add_right ENNReal.one_ne_top (by simp)
+
 /-- **Theorem 4, (P−) for the pessimistic shield, fails.** -/
 theorem pessShield_not_weakPermissive : ¬ WeakPermissive M (M.pessShield 2⁻¹) 2⁻¹ := by
   classical
   intro hWP
-  -- a PMF supported on a single point is the Dirac distribution
-  have pure_of_support : ∀ (p : PMF A) (x : A), (∀ y, y ≠ x → p y = 0) → p = PMF.pure x := by
-    intro p x hp
-    ext y
-    by_cases hy : y = x
-    · subst hy
-      have := pmf_sum_one p
-      rw [Finset.sum_eq_single y (fun b _ hb => hp b hb) (by simp)] at this
-      simp [this]
-    · simp [hp y hy, PMF.pure_apply, hy]
-  -- the restriction of `d` to `X` is supported on `X ∩ supp d`
-  have restrict_eq : ∀ (d : PMF A) (X : Set A) (x : A), x ∈ X → d x ≠ 0 →
-      (∀ y, y ≠ x → y ∈ X → d y = 0) → restrict d X = PMF.pure x := by
-    intro d X x hxX hx hy
-    have hex : ∃ b ∈ X, b ∈ d.support := ⟨x, hxX, (PMF.mem_support_iff _ _).2 hx⟩
-    unfold restrict
-    rw [dif_pos hex]
-    refine pure_of_support _ x fun y hyx => ?_
-    by_cases hyX : y ∈ X <;> simp [PMF.filter_apply, hyX, hy y hyx]
-  have d0_apply : ∀ x, d0 x = if x = a ∨ x = e then 2⁻¹ else 0 := fun x => by
-    simp [d0, PMF.ofFintype_apply]
-  have d1_apply : ∀ x, d1 x = if x = z then 4⁻¹ else if x = w then 1 - 4⁻¹ else 0 := fun x => by
-    simp [d1, PMF.ofFintype_apply]
   have h34 : (1 : ℝ≥0∞) - 4⁻¹ ≠ 0 := by
     rw [ne_eq, tsub_eq_zero_iff_le, not_le]; norm_num
-  -- the shield's first decision: block and project to `a`
-  have hT0 : (M.pessShield 2⁻¹).T π [] = PMF.pure a := by
-    show M.pessShield 2⁻¹ [] d0 = PMF.pure a
-    unfold MDP.pessShield
-    rw [show M.last (Hist.path ([] : Hist St A)) = s0 from rfl]
-    rw [if_neg]
-    · refine restrict_eq _ _ a (by simp [actSafe_s0]) (by simp [d0_apply]) fun y hy hyX => ?_
-      have : y ≠ e := by simpa [actSafe_s0] using hyX
-      simp [d0_apply, hy, this]
-    · simp only [MDP.isafety, MDP.Qmax, MDP.Q, show M.s₀ = s0 from rfl, Vmax_s0,
-        ENNReal.one_sub_inv_two]
-      rw [sum_A]
-      simp only [d0_apply, show ∀ x, M.P s0 x = P s0 x from fun _ => rfl, P, PMF.pure_apply]
-      rw [sum_St, sum_St, sum_St, sum_St]
-      simp [Vmax_s1, Vmax_s3]
-      have hc : (2⁻¹ : ℝ≥0∞) + 2⁻¹ * 4⁻¹ ≤ 1 := by
-        calc (2⁻¹ : ℝ≥0∞) + 2⁻¹ * 4⁻¹ ≤ 2⁻¹ + 2⁻¹ := by
-              gcongr; exact mul_le_of_le_one_right' (by norm_num)
-          _ = 1 := ENNReal.inv_two_add_inv_two
-      refine ENNReal.sub_lt_of_lt_add hc ?_
-      rw [← add_assoc, ENNReal.inv_two_add_inv_two]
-      exact ENNReal.lt_add_right ENNReal.one_ne_top (by simp)
+  have hT0 := pess_T0
   -- the shield's second decision: block and project to `z`
   have hT1 : (M.pessShield 2⁻¹).T π [(a, s1)] = PMF.pure z := by
     show M.pessShield 2⁻¹ ((M.pessShield 2⁻¹).hist π [(a, s1)]) (π [(a, s1)]) = PMF.pure z
